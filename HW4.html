@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <title>北科大資財系 HW4 - 自選派單系統</title>
+    <style>
+        body { font-family: 'Microsoft JhengHei', sans-serif; text-align: center; background: #f8f9fa; padding: 20px; }
+        .dashboard { background: white; padding: 20px; border-radius: 15px; box-shadow: 0 4px 15px rgba(0,0,0,0.1); display: inline-block; min-width: 400px; }
+        .gold-display { font-size: 28px; color: #d4af37; font-weight: bold; margin: 10px 0; }
+        
+        /* 兵種按鈕區 */
+        .unit-shop { margin: 20px 0; display: flex; justify-content: center; gap: 10px; flex-wrap: wrap; }
+        .unit-btn { padding: 12px 20px; border: none; border-radius: 8px; cursor: pointer; color: white; font-weight: bold; transition: 0.2s; }
+        .unit-btn:hover { opacity: 0.8; transform: translateY(-2px); }
+        .warrior { background: #e74c3c; } /* 戰士 */
+        .mage { background: #9b59b6; }    /* 法師 */
+        .archer { background: #2ecc71; }  /* 弓手 */
+        .knight { background: #3498db; }  /* 騎士 */
+        
+        /* 產線區 */
+        .factory { display: flex; justify-content: center; gap: 40px; margin-top: 30px; }
+        .queue-box { width: 180px; min-height: 220px; border: 3px solid #34495e; border-radius: 10px; background: #ecf0f1; padding: 10px; position: relative; }
+        .queue-title { font-weight: bold; color: #2c3e50; margin-bottom: 10px; }
+        .soldier-card { background: white; border: 1px solid #bdc3c7; margin: 8px 0; padding: 15px; border-radius: 5px; box-shadow: 0 2px 5px rgba(0,0,0,0.05); animation: slideIn 0.3s; }
+        
+        .control-panel { margin-top: 30px; padding: 20px; border-top: 2px solid #eee; }
+        .next-btn { background: #2c3e50; color: white; padding: 15px 30px; font-size: 18px; border-radius: 50px; border: none; cursor: pointer; }
+        
+        @keyframes slideIn { from { opacity: 0; transform: scale(0.8); } to { opacity: 1; transform: scale(1); } }
+    </style>
+</head>
+<body>
+
+<div class="dashboard">
+    <h1>智能兵營生產系統</h1>
+    <div id="round-info" style="font-size: 20px; color: #7f8c8d;">第 1 回合</div>
+    <div class="gold-display">💰 剩餘黃金: <span id="gold">100</span></div>
+
+    <div class="unit-shop">
+        <button class="unit-btn warrior" onclick="buyUnit('戰士', 30)">招募戰士 ($30)</button>
+        <button class="unit-btn mage" onclick="buyUnit('法師', 40)">招募法師 ($40)</button>
+        <button class="unit-btn archer" onclick="buyUnit('弓手', 25)">招募弓手 ($25)</button>
+        <button class="unit-btn knight" onclick="buyUnit('騎士', 20)">招募騎士 ($20)</button>
+    </div>
+
+    <div class="factory">
+        <div>
+            <div class="queue-title">產線 A (Queue A)</div>
+            <div id="qA" class="queue-box"></div>
+        </div>
+        <div>
+            <div class="queue-title">產線 B (Queue B)</div>
+            <div id="qB" class="queue-box"></div>
+        </div>
+    </div>
+
+    <div class="control-panel">
+        <button class="next-btn" onclick="nextRound()">結束本回合並進入下一階段 ➔</button>
+        <br><br>
+        <button onclick="location.reload()" style="background:none; border:none; color:gray; cursor:pointer; text-decoration:underline;">重置模擬</button>
+    </div>
+    
+    <p id="msg" style="color: #e67e22; font-weight: bold; margin-top: 15px;"></p>
+</div>
+
+<script>
+    let gold = 100;
+    let qA = [];
+    let qB = [];
+    let round = 1;
+
+    // 核心邏輯：購買並派單
+    function buyUnit(name, cost) {
+        document.getElementById('msg').innerText = "";
+
+        // 1. 檢查金幣
+        if (gold < cost) {
+            document.getElementById('msg').innerText = "❌ 經費不足！無法招募 " + name;
+            return;
+        }
+
+        // 2. 派單邏輯 (HW3 的核心)
+        // 優先找人數少的，且每條線上限 2 人
+        if (qA.length <= qB.length && qA.length < 2) {
+            qA.push(name);
+            gold -= cost;
+        } else if (qB.length < 2) {
+            qB.push(name);
+            gold -= cost;
+        } else {
+            document.getElementById('msg').innerText = "⚠️ 兩條產線皆已滿載！請先進入下一回合生產。";
+            return;
+        }
+
+        updateUI();
+    }
+
+    // 回合切換邏輯
+    function nextRound() {
+        // 偶數回合出列 (Dequeue)
+        if (round % 2 === 0) {
+            let finished = [];
+            if (qA.length > 0) finished.push("A 線的 " + qA.shift());
+            if (qB.length > 0) finished.push("B 線的 " + qB.shift());
+            
+            if(finished.length > 0) {
+                document.getElementById('msg').innerText = "🚀 完成生產：" + finished.join(" 與 ");
+            }
+        } else {
+            document.getElementById('msg').innerText = "第 " + round + " 回合為單數，暫不出貨。";
+        }
+
+        round++;
+        document.getElementById('round-info').innerText = "第 " + round + " 回合";
+        updateUI();
+    }
+
+    function updateUI() {
+        document.getElementById('gold').innerText = gold;
+        render('qA', qA);
+        render('qB', qB);
+    }
+
+    function render(id, list) {
+        const container = document.getElementById(id);
+        container.innerHTML = "";
+        list.forEach(unit => {
+            const div = document.createElement('div');
+            div.className = 'soldier-card';
+            div.innerText = unit;
+            container.appendChild(div);
+        });
+    }
+</script>
+
+</body>
+</html>
